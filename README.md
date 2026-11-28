@@ -10,6 +10,7 @@ The table lists direct Python calls, each with its own return type.
 
 | Fragment ID | Direct check | What it establishes |
 | --- | --- | --- |
+| `equality` | `equality_implies` | Entailment of a ground equality by ground equalities over uninterpreted functions. |
 | `rational` | `rational_identity` | Equality of rational functions over the rationals. |
 | `noncommutative` | `noncommutative_identity` | Equality of expressions in matrix words modulo supplied relations. |
 | `gram` | `verify_gram_certificate` | Validity of a supplied certificate for a linear inequality in inner products. |
@@ -25,6 +26,7 @@ The table lists direct Python calls, each with its own return type.
 
 | Fragment ID | Dispatch operation IDs |
 | --- | --- |
+| `equality` | `equality_implies` |
 | `gram` | `verify_gram_certificate` |
 | `linear` | `linear_implies`, `find_positive_state` |
 | `series` | `check_kernel_domination`, `check_exp_series` |
@@ -45,6 +47,35 @@ python examples/parameterized_series.py
 python examples/harmonic_excess.py
 python -m unittest discover -s tests
 ```
+
+## Equality over uninterpreted functions
+
+```python
+from decidable import Term, equality_implies
+
+a, b, c = map(Term, ("a", "b", "c"))
+def fg(x):
+    return Term("f", (Term("g", (x,)),))
+
+assert equality_implies(fg(c), b, equations=((a, c), (fg(a), b))).status == "verified"
+```
+
+Each symbol has a fixed arity in a claim. Names with no arguments denote
+constants, which may have the same value. Hypotheses apply to the supplied
+terms. For example, assuming `f(a) = a` leaves `f(b) = b` open to a
+counterexample. For typed dispatch use `EqualityImplicationClaim(left,
+right, equations)` from `decidable.fragments`.
+
+The procedure merges subterms identified by a hypothesis or by congruence
+until the partition stops changing. If the goal terms still differ, the
+classes form a countermodel: each observed application returns its result
+class, and missing argument tuples can return any class. The operation
+decides this implication in all single-sorted models.
+
+Changing the judgment to satisfiability of an arbitrary Boolean combination
+of equations under one universal quantifier already gives an undecidable
+fragment with two unary functions. See Theorem 4.0.1 in
+[Börger, Grädel and Gurevich](https://web.eecs.umich.edu/~gurevich/Books/00.pdf).
 
 ## Rational function identities
 

@@ -1,5 +1,6 @@
 """Exact checks for finite mathematical proof obligations."""
 
+from .equality import Term, equality_implies
 from .fragments import FRAGMENTS, dispatch
 from .gram import verify_gram_certificate
 from .linalg import matrix_rank
@@ -16,6 +17,8 @@ __all__ = [
     "CheckResult",
     "FRAGMENTS",
     "PositiveParameters",
+    "Term",
+    "equality_implies",
     "bilinear_identity",
     "dispatch",
     "linear_feasible",

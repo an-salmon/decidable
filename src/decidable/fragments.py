@@ -10,6 +10,7 @@ from typing import Literal
 
 from sympy import Poly
 
+from .equality import Term, equality_implies
 from .gram import GramCoefficient, GramForm, verify_gram_certificate
 from .linalg import RationalMatrix, matrix_rank
 from .linear import AffineForm, linear_implies
@@ -30,6 +31,7 @@ class FragmentSpec:
 FRAGMENTS: Mapping[str, FragmentSpec] = MappingProxyType({
     fragment.id: fragment
     for fragment in (
+        FragmentSpec("equality", "Ground equalities over uninterpreted functions", ("equality_implies",)),
         FragmentSpec("rational", "Rational functions over exact coefficient domains"),
         FragmentSpec("noncommutative", "Word expressions with supplied rewrite relations"),
         FragmentSpec("gram", "Linear forms in real inner products", ("verify_gram_certificate",)),
@@ -43,6 +45,15 @@ FRAGMENTS: Mapping[str, FragmentSpec] = MappingProxyType({
         FragmentSpec("linalg", "Finite rational matrices", ("matrix_rank",)),
     )
 })
+
+
+@dataclass(frozen=True)
+class EqualityImplicationClaim:
+    """A ground equality goal and its ground equational hypotheses."""
+
+    left: Term
+    right: Term
+    equations: Sequence[tuple[Term, Term]] = ()
 
 
 @dataclass(frozen=True)
@@ -141,6 +152,9 @@ def dispatch(fragment: str, operation: str, claim: object) -> CheckResult:
     if (fragment, operation) == ("gram", "verify_gram_certificate"):
         if isinstance(claim, GramCertificateClaim):
             return check_gram_certificate(claim)
+    elif (fragment, operation) == ("equality", "equality_implies"):
+        if isinstance(claim, EqualityImplicationClaim):
+            return equality_implies(claim.left, claim.right, equations=claim.equations)
     elif (fragment, operation) == ("linear", "linear_implies"):
         if isinstance(claim, LinearImplicationClaim):
             return check_linear_implication(claim)
