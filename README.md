@@ -305,3 +305,8 @@ kernel comparison over all modes. Its input is the nonnegative modal expansion
 supplied by the mathematical argument. The
 [rewrite design](docs/rewrite-design.md) describes the check boundaries and the
 remaining research directions.
+
+## Theory notes
+
+The [theory notes](docs/theories/README.md) collect decidable fragments for
+which the library has no implementation.
