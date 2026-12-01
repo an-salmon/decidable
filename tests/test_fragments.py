@@ -39,7 +39,7 @@ class FragmentTests(unittest.TestCase):
         self.assertEqual(dispatch("gram", "verify_gram_certificate", claim).status, "unsupported")
         self.assertEqual(dispatch("linear", "guess", claim).status, "unsupported")
         self.assertEqual(set(FRAGMENTS), {
-            "rational", "noncommutative", "gram", "polynomial", "linear", "series", "linalg",
+            "equality", "rational", "noncommutative", "gram", "polynomial", "linear", "series", "linalg",
         })
         self.assertIn("linear_implies", FRAGMENTS["linear"].operations)
 
