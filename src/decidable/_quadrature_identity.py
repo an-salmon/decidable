@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 
-from sympy import Add, Dummy, E, Expr, Mul, Poly, Pow, QQ, Rational, exp, log
+from sympy import Abs, Add, Dummy, E, Expr, Mul, Poly, Pow, QQ, Rational, exp, factorint, log
 from sympy.polys.polyerrors import CoercionFailed
 
 from .parameters import PositiveParameters
@@ -20,8 +20,10 @@ def same_closed_form(
 
     Supported terms are exact rationals, declared parameters, sums, products,
     integer powers, positive rational functions to rational powers, and exp
-    or log of rational functions of the parameters. Logs of rational powers
-    of declared positive symbols are rewritten using log(p**k) = k*log(p).
+    or log of rational functions of the parameters. Certified positive log
+    arguments are decomposed into rational constants and irreducible polynomial
+    factors; the latter represent logs of absolute values. Logs of rational
+    powers of declared positive symbols use the same normalization.
     Every explicit inverse is checked on its input base before cancellation.
     The atom comparison can miss equalities among special terms.
     """
@@ -61,6 +63,42 @@ def same_closed_form(
             atoms[expression] = Dummy()
         return atoms[expression]
 
+    def normalized_log(argument: Expr) -> Expr:
+        # The caller has certified argument > 0, including its original
+        # inverses. Each factor of its reduced numerator or denominator is
+        # therefore nowhere zero on the orthant. We need no separate sign
+        # proof for a factor: its atom represents log(abs(factor)).
+        numerator, denominator = argument.as_numer_denom()
+        constant = Rational(1)
+        terms = []
+        for part, direction in ((numerator, 1), (denominator, -1)):
+            if not symbols or isinstance(part, Rational):
+                constant *= abs(part)**direction
+                continue
+            # Over ZZ, factor_list separates integer content from primitive
+            # factors. Clear rational denominators first, and choose positive
+            # leading coefficient in the declared generator order explicitly.
+            scale, polynomial = Poly(part, *symbols, domain=QQ).clear_denoms(convert=True)
+            content, factors = polynomial.factor_list()
+            constant *= abs(Rational(content, scale))**direction
+            for factor, multiplicity in factors:
+                if factor.LC() < 0:
+                    factor = -factor
+                key = log(Abs(factor.as_expr(), evaluate=False), evaluate=False)
+                terms.append(direction * multiplicity * atom(key))
+
+        # Rational units are normalized using integer factorization. Soundness
+        # needs only the exact product, not a primality proof for each factor.
+        for integer, direction in ((constant.p, 1), (constant.q, -1)):
+            factors = factorint(integer)
+            product = 1
+            for prime, multiplicity in factors.items():
+                product *= prime**multiplicity
+                terms.append(direction * multiplicity * atom(log(prime, evaluate=False)))
+            if product != integer:
+                raise ArithmeticError("integer factorization failed reconstruction")
+        return Add(*terms)
+
     def lower(expression: Expr | int | Fraction) -> Expr:
         if type(expression) in (int, Fraction):
             return Rational(expression.numerator, expression.denominator)
@@ -93,9 +131,9 @@ def same_closed_form(
             if type(argument) is Pow:
                 base, exponent = argument.args
                 if base in symbols and isinstance(exponent, Rational):
-                    return exponent * atom(log(base, evaluate=False))
+                    return exponent * normalized_log(base)
             argument = rational_argument(lower(argument), sign="positive")
-            return Rational(0) if argument == 1 else atom(log(argument, evaluate=False))
+            return normalized_log(argument)
         raise TypeError("unsupported closed-form term")
 
     left, right = lower(left), lower(right)
