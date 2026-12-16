@@ -15,6 +15,7 @@ from .linalg import RationalMatrix, matrix_rank
 from .linear import AffineForm, linear_implies
 from .parameters import PositiveParameters
 from .report import CheckResult
+from .self_concordance import JetSample, check_self_concordance
 from .series import RationalSeries
 
 
@@ -39,6 +40,9 @@ FRAGMENTS: Mapping[str, FragmentSpec] = MappingProxyType({
         )),
         FragmentSpec("series", "Formal power series and certified series sign arguments", (
             "check_kernel_domination", "check_exp_series",
+        )),
+        FragmentSpec("self_concordance", "Finite scalar derivative interpolation", (
+            "check_self_concordance",
         )),
         FragmentSpec("linalg", "Finite rational matrices", ("matrix_rank",)),
     )
@@ -91,6 +95,13 @@ class PositiveStateClaim:
 
     matrix: RationalMatrix
     rate: int | Fraction
+
+
+@dataclass(frozen=True)
+class SelfConcordanceClaim:
+    """Ordered observations of a scalar function's derivatives."""
+
+    samples: Sequence[JetSample]
 
 
 @dataclass(frozen=True)
@@ -159,6 +170,9 @@ def dispatch(fragment: str, operation: str, claim: object) -> CheckResult:
             from .positive_state import find_positive_state
 
             return find_positive_state(claim.matrix, claim.rate)
+    elif (fragment, operation) == ("self_concordance", "check_self_concordance"):
+        if isinstance(claim, SelfConcordanceClaim):
+            return check_self_concordance(claim.samples)
     elif (fragment, operation) == ("linalg", "matrix_rank"):
         if isinstance(claim, MatrixRankClaim):
             rank = matrix_rank(claim.matrix)

@@ -10,11 +10,14 @@ from .polynomial import verify_polynomial_certificate
 from .quadrature import quadrature_value, verify_quadrature
 from .rational import rational_identity
 from .report import CheckResult
+from .self_concordance import JetSample, check_self_concordance
 from .series import rebase_series, shift_series, verify_series_certificate
 
 __all__ = [
     "CheckResult",
     "FRAGMENTS",
+    "JetSample",
+    "check_self_concordance",
     "PositiveParameters",
     "bilinear_identity",
     "dispatch",

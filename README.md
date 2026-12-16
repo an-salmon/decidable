@@ -16,6 +16,7 @@ The table lists direct Python calls, each with its own return type.
 | `polynomial` | `verify_polynomial_certificate` | Validity of a supplied certificate for a real polynomial inequality. |
 | `linear` | `linear_feasible`, `linear_implies` | Feasibility and implication for finite systems of affine inequalities. |
 | `series` | `verify_series_certificate` | Validity of a supplied certificate for a coefficientwise inequality of formal series. |
+| `self_concordance` | `check_self_concordance` | Existence of a scalar self-concordant interpolant for finite derivative data. |
 | `linalg` | `matrix_rank` | Rank of an explicit matrix over the rationals. |
 
 `dispatch(fragment, operation, claim)` accepts a typed claim such as
@@ -28,6 +29,7 @@ The table lists direct Python calls, each with its own return type.
 | `gram` | `verify_gram_certificate` |
 | `linear` | `linear_implies`, `find_positive_state` |
 | `series` | `check_kernel_domination`, `check_exp_series` |
+| `self_concordance` | `check_self_concordance` |
 | `linalg` | `matrix_rank` |
 
 An unknown route or mismatched claim type yields `unsupported`. A certificate
@@ -45,6 +47,22 @@ python examples/parameterized_series.py
 python examples/harmonic_excess.py
 python -m unittest discover -s tests
 ```
+
+## Self-concordant interpolation
+
+Each sample supplies a location, gradient, reciprocal square root of
+curvature and optionally the derivative of that last quantity.
+
+```python
+from fractions import Fraction
+from decidable import JetSample, check_self_concordance
+
+samples = [JetSample(0, 0, 1), JetSample(1, Fraction(1, 2), 2)]
+assert check_self_concordance(samples).status == "verified"
+```
+
+The [criterion and proof](docs/self-concordance.md) cover strict bounds,
+shared endpoint slopes and the optional solver example.
 
 ## Rational function identities
 

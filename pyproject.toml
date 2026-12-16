@@ -12,6 +12,7 @@ dependencies = ["sympy>=1.12"]
 
 [project.optional-dependencies]
 search = ["cvxpy>=1.4"]
+interpolation = ["z3-solver>=4.12"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
